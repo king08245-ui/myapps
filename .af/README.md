@@ -12,3 +12,4 @@
   카카오 지도 SDK 흉내 `test/kakao_stub.js`(즐겨찾기 장소 찾기 검수용), PC판 즐겨찾기 모양의 시험 파일 `test/pc_favorites_sample.json`.
 - `backplan/` — 역산 15분 플래너. 동기화 서버(Cloudflare Worker + KV) 소스 `worker/worker.js`, 시험 실행기 `worker/local.mjs`(메모리 KV).
   검수 전에 `node .af/backplan/worker/local.mjs --port=8791 --code=시험코드123`을 띄워야 연동 흐름이 돈다. 목표까지 아티팩트와는 claude.ai 사용자 지정 연결 '역산플래너'(`/mcp`)로 맞춤.
+- `card-sms/` — 명함문자. 발송 서버(Cloudflare Worker → 솔라피) 소스 `worker/worker.js`, 가짜 솔라피로 도는 시험 `worker/test.mjs`(`node test.mjs`). 앱 검수는 flows.py 안의 가짜 서버(page.route)로 돌며 실제 문자는 보내지 않음.

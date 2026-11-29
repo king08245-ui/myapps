@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>명함문자</title>
+<meta name="description" content="카페 글의 전화번호를 붙여넣으면 내 명함 문자를 바로 보내는 앱">
+<meta name="theme-color" content="#f2f5f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101514" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="명함문자">
+<style>
+/* 한 화면 도구: 붙여넣기 → 번호 확인 → 아래 고정된 보내기 버튼. 문구·이미지·서버는 설정 화면에 */
+:root{--bg:#f2f5f4;--card:#fff;--text:#111a18;--muted:#51605c;--line:#d9e1de;--accent:#0b6b5c;--on-accent:#fff;--soft:#e2f1ed;--warn:#a23a12;--warn-bg:#fdeee6;--ok:#0b6b5c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101514;--card:#19211f;--text:#eaf1ef;--muted:#a3b3ae;--line:#2b3734;--accent:#5fd0bb;--on-accent:#06211c;--soft:#1d302c;--warn:#ffb08f;--warn-bg:#3a2118;--ok:#5fd0bb;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101514;--card:#19211f;--text:#eaf1ef;--muted:#a3b3ae;--line:#2b3734;--accent:#5fd0bb;--on-accent:#06211c;--soft:#1d302c;--warn:#ffb08f;--warn-bg:#3a2118;--ok:#5fd0bb;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select,textarea{font:inherit;color:inherit}input,select,textarea{font-size:16px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:12px 16px 130px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:22px;margin:4px 0;letter-spacing:-.3px}
+h2{font-size:14px;margin:0;color:var(--muted);font-weight:600}
+.view{display:flex;flex-direction:column;gap:14px}
+.btn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--text)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+.btn.danger{color:var(--warn)}
+.btn:disabled{opacity:.5;cursor:default}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.between{justify-content:space-between}
+textarea,input[type=text],input[type=url],input[type=password]{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;resize:vertical}
+.hint{font-size:14px;color:var(--muted);margin:0}
+.notice{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;margin:0}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin:0}
+.done{background:var(--soft);color:var(--ok);border-radius:12px;padding:12px;font-size:16px;font-weight:700;margin:0}
+.nums{display:flex;flex-direction:column;gap:8px}
+.num{min-height:56px;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;text-align:left;flex-wrap:wrap}
+.num[aria-pressed="true"]{border-color:var(--accent);background:var(--soft)}
+.num b{font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.pill{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--warn-bg);color:var(--warn);white-space:nowrap}
+.pill.new{background:var(--soft);color:var(--ok)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+.preview{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;max-height:9.5em;overflow:auto;margin:0}
+.thumb{max-width:100%;max-height:160px;border-radius:10px;border:1px solid var(--line);align-self:flex-start}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.bar>div{max-width:528px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
+.bar .primary{min-height:56px;font-size:18px;width:100%}
+.bar .hint{text-align:center;font-size:13px}
+.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.hist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.hist li:first-child{border-top:0}
+.hist span{font-variant-numeric:tabular-nums}
+.hist small{color:var(--muted);display:block}
+.tpl{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+label.f{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+#toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;width:max-content;max-width:calc(100% - 32px);z-index:5}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);padding:18px;max-width:min(92vw,400px);width:100%}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog p{margin:0 0 14px}
+ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title">명함문자</h1>
+    <div class="row">
+      <button class="btn" id="installBtn" hidden>앱 설치</button>
+      <button class="btn" id="viewBtn">설정</button>
+    </div>
+  </header>
+  <p class="notice" id="iosHint" hidden>아이폰: 하단 <b>공유</b> → <b>홈 화면에 추가</b>하면 앱처럼 쓸 수 있어요.</p>
+
+  <main id="mainView" class="view">
+    <p class="notice" id="setupHint" hidden></p>
+    <p class="done" id="doneMsg" role="status" hidden></p>
+    <p class="warn" id="failMsg" role="alert" hidden></p>
+    <section class="card" aria-labelledby="h-paste">
+      <div class="row between"><h2 id="h-paste">카페에서 복사한 번호</h2>
+        <button class="btn" id="clearBtn" hidden>지우기</button></div>
+      <textarea id="src" rows="2" placeholder="예: 010 공공11 567오" aria-label="복사한 번호 붙여넣기"></textarea>
+      <button class="btn primary" id="pasteBtn">붙여넣기</button>
+      <div class="nums" id="nums" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-msg">
+      <h2 id="h-msg">보낼 내용</h2>
+      <div class="chips" id="chips"></div>
+      <pre class="preview" id="preview"></pre>
+      <img class="thumb" id="mainThumb" alt="첨부할 명함 이미지" hidden>
+    </section>
+
+    <section class="card" aria-labelledby="h-hist">
+      <div class="row between"><h2 id="h-hist">보낸 기록</h2>
+        <button class="btn danger" id="clearHistBtn" hidden>전체 삭제</button></div>
+      <ul class="hist" id="hist"></ul>
+    </section>
+  </main>
+
+  <main id="setView" class="view" hidden>
+    <section class="card">
+      <h2>보낼 문구</h2>
+      <div id="tplList" class="view" style="gap:10px"></div>
+      <button class="btn" id="addTplBtn">문구 추가</button>
+    </section>
+    <section class="card">
+      <h2>명함 이미지 (첨부파일)</h2>
+      <img class="thumb" id="setThumb" alt="저장된 명함 이미지" hidden>
+      <div class="row">
+        <label class="btn">이미지 고르기<input type="file" id="imgFile" accept="image/*" hidden></label>
+        <button class="btn danger" id="delImgBtn" hidden>이미지 삭제</button>
+      </div>
+      <p class="hint" id="imgInfo">고른 사진은 문자 규격(JPG, 200KB 이하)에 맞게 자동으로 줄여요.</p>
+    </section>
+    <section class="card">
+      <h2>발송 서버 연결</h2>
+      <label class="f">서버 주소<input type="url" id="srvUrl" placeholder="https://card-sms.○○○.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="f">접속 코드<input type="password" id="srvCode" autocomplete="off"></label>
+      <div class="row"><button class="btn" id="checkBtn">연결 확인</button></div>
+      <p class="hint" id="srvInfo" role="status">서버를 연결하면 보내기 버튼 한 번으로 이미지가 첨부된 문자가 내 번호로 발송돼요.</p>
+      <ol class="steps">
+        <li>솔라피 가입 → 발신번호(내 번호) 등록 → 충전 → API 키 발급</li>
+        <li>Cloudflare Worker를 만들어 Claude가 준 worker.js 코드를 붙여넣고 비밀 값 4개 입력</li>
+        <li>Worker 주소와 접속 코드를 위 칸에 입력</li>
+      </ol>
+    </section>
+    <section class="card">
+      <h2>백업</h2>
+      <div class="row">
+        <button class="btn" id="exportBtn">백업 내보내기</button>
+        <label class="btn">백업 가져오기<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+      </div>
+      <p class="hint">문구·이미지·기록·서버 설정은 이 폰에만 저장돼요. 백업 파일에는 접속 코드가 들어 있으니 남에게 보내지 마세요.</p>
+    </section>
+  </main>
+</div>
+
+<div class="bar" id="bar">
+  <div>
+    <button class="btn primary" id="sendBtn" disabled>번호를 붙여넣어 주세요</button>
+    <p class="hint" id="barHint"></p>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"><p id="dlgMsg"></p><div class="row" style="justify-content:flex-end">
+  <button class="btn" id="dlgNo">취소</button><button class="btn primary" id="dlgYes">확인</button></div></dialog>
+
+<script>
+const KEY = 'card-sms:v1';
+const DEFAULT_BODY = '안녕하세요. 카페 글 보고 명함 남깁니다.\n(설정에서 상호·연락처·소개로 바꿔 주세요)';
+const DEFAULT = () => ({templates: [{id: 't1', name: '기본 명함', subject: '', body: DEFAULT_BODY}], activeId: 't1', image: null, server: {url: '', code: ''}, history: []});
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const todayKST = () => new Date().toLocaleDateString('sv-SE', {timeZone: 'Asia/Seoul'});
+const dateKST = iso => new Date(iso).toLocaleDateString('sv-SE', {timeZone: 'Asia/Seoul'});
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+function normalize(s) {   // 저장된 값이 깨져 있어도 앱이 열리도록 모양을 맞춘다
+  const d = DEFAULT(); if (!s || typeof s !== 'object') return d;
+  const t = Array.isArray(s.templates) ? s.templates.filter(x => x && typeof x.body === 'string').map((x, i) => ({id: String(x.id || 't' + Date.now() + i), name: String(x.name || '문구').slice(0, 20), subject: String(x.subject || '').slice(0, 20), body: x.body.slice(0, 1000)})) : [];
+  const img = s.image && typeof s.image.thumb === 'string' && s.image.thumb.startsWith('data:image/jpeg') ? {thumb: s.image.thumb, id: s.image.id ? String(s.image.id) : null} : null;
+  const out = {templates: t.length ? t : d.templates, activeId: s.activeId, image: img,
+    server: {url: String(s.server?.url || '').trim().replace(/\/+$/, ''), code: String(s.server?.code || '')},
+    history: Array.isArray(s.history) ? s.history.filter(h => h && /^\d{10,11}$/.test(h.num)).map(h => ({num: h.num, at: h.at || new Date().toISOString(), tpl: String(h.tpl || ''), how: h.how === 'sms' ? 'sms' : 'server'})) : []};
+  if (!out.templates.some(x => x.id === out.activeId)) out.activeId = out.templates[0].id;
+  return out;
+}
+let state = (() => { try { return normalize(JSON.parse(localStorage.getItem(KEY))); } catch { return DEFAULT(); } })();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { toast('저장 공간이 부족해요.'); return false; } };
+
+/* ---------- 번호 변환 ---------- */
+const DIGIT = {'공': 0, '영': 0, '빵': 0, '땡': 0, '령': 0, 'ㅇ': 0, 'ᄋ': 0, 'ᆼ': 0, 'o': 0, 'O': 0, '○': 0, '〇': 0, '◯': 0,
+  '일': 1, 'l': 1, 'I': 1, '이': 2, '삼': 3, '사': 4, '오': 5, '육': 6, '륙': 6, '칠': 7, '팔': 8, '구': 9};
+const SEP = /[\s\-.·ㆍ_\/,()\[\]~—–‐−=ㅡᅳ:*+|]/;
+const VALID = /^(010\d{8}|01[16789]\d{7,8})$/;
+const SHAPES = new Set(['3-4-4', '3-3-4', '11', '10', '3-8', '3-7', '7-4', '6-4', '3-2-2-2-2']);
+// 글자를 숫자 묶음으로 나눈다. 구분기호는 묶음을 나누고, 그 밖의 글자는 줄(run)을 끊는다.
+// 번호는 '온전한 묶음'들이 3-4-4 같은 모양으로 이어질 때만 인정한다 → 앞의 날짜·시간이나 뒤의 '이요' 같은 글자가 번호에 섞이지 않는다.
+function parseNumbers(text) {
+  const s = String(text || '').normalize('NFKC').replace(/[️⃣​-‍]/g, '');
+  const runs = []; let groups = [], cur = '';
+  const endG = () => { if (cur) { groups.push(cur); cur = ''; } };
+  const endR = () => { endG(); if (groups.length) runs.push(groups); groups = []; };
+  for (const ch of s) {
+    if (ch >= '0' && ch <= '9') cur += ch;
+    else if (ch in DIGIT) cur += DIGIT[ch];
+    else if (SEP.test(ch)) endG();
+    else endR();
+  }
+  endR();
+  const accept = (acc, lens) => {
+    if (/^821/.test(acc) && (lens[0] === 2 || lens[0] >= 4)) { const c = '0' + acc.slice(2); return VALID.test(c) ? c : null; }   // +82 10…
+    return VALID.test(acc) && (SHAPES.has(lens.join('-')) || (lens.length > 1 && lens.every(l => l === 1))) ? acc : null;
+  };
+  const found = [], odd = [];
+  for (const g of runs) {
+    for (let i = 0; i < g.length;) {
+      let acc = '', lens = [], hit = null, k = i;
+      for (; k < g.length && acc.length + g[k].length <= 13; k++) { acc += g[k]; lens.push(g[k].length); hit = accept(acc, lens); if (hit) break; }
+      if (hit) { if (!found.includes(hit)) found.push(hit); i = k + 1; continue; }
+      if (/^01/.test(g[i])) {   // 번호처럼 시작했는데 모양이 안 맞는 부분 → 경고로 보여준다
+        let j = i + 1, n = g[i].length;
+        while (j < g.length && !/^01\d$/.test(g[j]) && n + g[j].length <= 13) { n += g[j].length; j++; }
+        if (n >= 8) { odd.push(g.slice(i, j).join(' ')); i = j; continue; }
+      }
+      i++;
+    }
+  }
+  return {found, odd};
+}
+const fmt = n => n.length === 11 ? `${n.slice(0, 3)}-${n.slice(3, 7)}-${n.slice(7)}` : n.length === 10 ? `${n.slice(0, 3)}-${n.slice(3, 6)}-${n.slice(6)}` : n;
+
+/* ---------- 화면 상태 ---------- */
+let parsed = {found: [], odd: []}, selected = null, view = 'main', toastTimer, sending = false, cooling = false;
+const activeTpl = () => state.templates.find(t => t.id === state.activeId) || state.templates[0];
+const lastSent = num => state.history.find(h => h.num === num);
+const hasServer = () => /^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)/.test(state.server.url) && !!state.server.code;
+const smsUrl = (num, body) => `sms:${num}${isIOS ? '&' : '?'}body=${encodeURIComponent(body)}`;
+const openUrl = u => (window.__openUrl || (x => { location.href = x; }))(u);
+function toast(msg, ms = 3500) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, ms); }
+function ask(msg, yes = '확인') { return new Promise(res => { const d = $('dlg'); $('dlgMsg').textContent = msg; $('dlgYes').textContent = yes;
+  const done = v => { d.close(); $('dlgYes').onclick = $('dlgNo').onclick = d.oncancel = null; res(v); };
+  $('dlgYes').onclick = () => done(true); $('dlgNo').onclick = () => done(false); d.oncancel = e => { e.preventDefault(); done(false); };
+  d.showModal(); }); }
+
+function setSource(text, keepMsg) {
+  $('src').value = text; parsed = parseNumbers(text);
+  selected = parsed.found.find(n => !lastSent(n)) || parsed.found[0] || null;
+  if (!keepMsg) { $('doneMsg').hidden = true; $('failMsg').hidden = true; }
+  renderMain();
+}
+function renderMain() {
+  $('clearBtn').hidden = !$('src').value;
+  const untouched = state.templates.length === 1 && state.templates[0].body === DEFAULT_BODY, tips = [];
+  if (untouched) tips.push('보낼 문구를 내 명함 내용으로 바꾸기');
+  if (!state.image) tips.push('명함 이미지 고르기');
+  if (!hasServer()) tips.push('발송 서버 연결하기');
+  $('setupHint').hidden = !tips.length;
+  $('setupHint').innerHTML = `<b>설정</b>에서 할 일: ${tips.map(esc).join(' · ')}`;
+  let h = parsed.found.map(n => { const s = lastSent(n);
+    return `<button class="num" data-num="${n}" aria-pressed="${n === selected}"><b>${fmt(n)}</b>${s ? `<span class="pill">${dateKST(s.at).slice(5).replace('-', '/')} 보냄</span>` : `<span class="pill new">새 번호</span>`}</button>`; }).join('');
+  if (parsed.found.length > 1) h = `<p class="hint">번호 ${parsed.found.length}개를 찾았어요. 보낼 번호를 눌러 고르세요.</p>` + h;
+  if (parsed.odd.length) h += `<p class="warn">자리 수가 맞지 않아요: <b>${esc(parsed.odd.join(', '))}</b><br>휴대폰 번호는 010 + 8자리예요. 원래 글을 확인하고 위 칸에서 직접 고쳐 주세요.</p>`;
+  else if (!parsed.found.length && $('src').value.trim()) h = `<p class="warn">휴대폰 번호를 찾지 못했어요. 번호 부분만 다시 복사해 붙여넣어 주세요.</p>`;
+  $('nums').innerHTML = h;
+  $('chips').innerHTML = state.templates.map(t => `<button class="chip" data-tpl="${esc(t.id)}" aria-pressed="${t.id === state.activeId}">${esc(t.name || '문구')}</button>`).join('');
+  $('chips').hidden = state.templates.length < 2;
+  $('preview').textContent = activeTpl().body || '(문구가 비어 있어요)';
+  $('mainThumb').hidden = !state.image; if (state.image) $('mainThumb').src = state.image.thumb;
+  $('hist').innerHTML = state.history.length ? state.history.slice(0, 50).map(x => `<li><div><span>${fmt(x.num)}</span><small>${dateKST(x.at)} · ${esc(x.tpl)}${x.how === 'sms' ? ' · 문자창' : ''}</small></div><button class="btn danger" data-del="${x.num}" aria-label="${fmt(x.num)} 기록 삭제">삭제</button></li>`).join('')
+    : `<li><span class="hint">아직 보낸 번호가 없어요. 보낸 번호는 여기에 남아서 같은 사람에게 두 번 보내지 않게 돼요.</span></li>`;
+  $('clearHistBtn').hidden = !state.history.length;
+  renderBar();
+}
+function renderBar() {
+  const b = $('sendBtn'); $('bar').hidden = view !== 'main';
+  if (sending) { b.disabled = true; b.textContent = '보내는 중…'; return; }
+  if (cooling && selected) { b.disabled = true; b.textContent = `다음: ${fmt(selected)}`; return; }
+  if (!selected) { b.disabled = true; b.textContent = '번호를 붙여넣어 주세요'; $('barHint').textContent = ''; return; }
+  b.disabled = false;
+  const again = lastSent(selected) ? ' 다시' : '';
+  if (hasServer()) { b.textContent = `${fmt(selected)}${again} 보내기`; $('barHint').textContent = state.image ? '문구 + 명함 이미지가 바로 발송돼요' : '문구만 발송돼요 (이미지 없음)'; }
+  else { b.textContent = `${fmt(selected)}${again} 문자창 열기`; $('barHint').textContent = '서버 연결 전이라 문구만 채운 문자창이 열려요'; }
+}
+function renderSettings() {
+  $('tplList').innerHTML = state.templates.map((t, i) => `<div class="tpl" data-id="${esc(t.id)}">
+    <label class="f">이름 (나만 보는 구분용)<input type="text" id="tn-${i}" data-f="name" value="${esc(t.name)}" maxlength="20"></label>
+    <label class="f">문자 제목 (선택)<input type="text" id="ts-${i}" data-f="subject" value="${esc(t.subject)}" maxlength="20" placeholder="예: 빛나는청소 명함"></label>
+    <label class="f">문구<textarea id="tb-${i}" data-f="body" rows="6" maxlength="1000">${esc(t.body)}</textarea></label>
+    <div class="row between"><span class="hint">${t.body.length} / 1000자</span>${state.templates.length > 1 ? `<button class="btn danger" data-deltpl="${esc(t.id)}">이 문구 삭제</button>` : ''}</div></div>`).join('');
+  $('setThumb').hidden = $('delImgBtn').hidden = !state.image; if (state.image) $('setThumb').src = state.image.thumb;
+  $('srvUrl').value = state.server.url; $('srvCode').value = state.server.code;
+}
+function show(v) { view = v; $('mainView').hidden = v !== 'main'; $('setView').hidden = v !== 'set';
+  $('viewBtn').textContent = v === 'main' ? '설정' : '완료'; $('title').textContent = v === 'main' ? '명함문자' : '설정';
+  v === 'main' ? renderMain() : (renderSettings(), renderBar()); scrollTo(0, 0); }
+
+/* ---------- 서버 발송 ---------- */
+async function api(path, body) {
+  let r; const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 25000);
+  try { r = await fetch(state.server.url + path, {method: body ? 'POST' : 'GET', signal: ac.signal, headers: {'X-Access-Code': encodeURIComponent(state.server.code), ...(body ? {'Content-Type': 'application/json'} : {})}, body: body ? JSON.stringify(body) : undefined}); }
+  catch { clearTimeout(timer); const e = new Error(navigator.onLine === false ? '인터넷 연결이 끊겨 있어요.' : '서버 응답을 받지 못했어요. 설정의 서버 주소와 인터넷 연결을 확인해 주세요.'); e.fatal = true; e.noReply = true; e.path = path; throw e; }
+  let j = null; try { j = await r.json(); } catch {}
+  clearTimeout(timer);
+  if (!r.ok || !j || j.ok === false) { const e = new Error(j?.error || `서버 오류 (${r.status})`); e.status = r.status; e.rejected = j?.rejected === true && !j?.fatal; throw e; }
+  return j;
+}
+async function ensureImage(force) {
+  if (!state.image) return null;
+  if (state.image.id && !force) return state.image.id;
+  const j = await api('/api/image', {file: state.image.thumb.split(',')[1]});
+  state.image.id = j.imageId; save(); return j.imageId;
+}
+async function sendViaServer(num) {
+  const t = activeTpl(), msg = {to: num, text: t.body, subject: t.subject || undefined};
+  let imageId = await ensureImage(false);
+  try { return await api('/api/send', {...msg, imageId: imageId || undefined}); }
+  catch (e) {   // 저장해 둔 이미지 번호가 만료됐을 수 있어, 이미지를 다시 올려 한 번만 재시도.
+    // 단, 서버가 '접수 거절'이라고 분명히 답한 경우에만(응답이 애매하면 이미 나갔을 수 있어 다시 보내지 않는다)
+    if (!imageId || !e.rejected) throw e;
+    imageId = await ensureImage(true);
+    return await api('/api/send', {...msg, imageId});
+  }
+}
+function nextUnsent() { const n = parsed.found.find(x => !lastSent(x)); if (n) selected = n; return !!n; }
+function record(num, how) {
+  state.history = [{num, at: new Date().toISOString(), tpl: activeTpl().name, how}, ...state.history.filter(h => h.num !== num)].slice(0, 500);
+  save();
+}
+$('sendBtn').onclick = async () => {
+  if (!selected || sending) return;
+  const num = selected, prev = lastSent(num);
+  if (cooling) return;
+  if (!activeTpl().body.trim()) return toast('문구가 비어 있어요. 설정에서 문구를 적어 주세요.');
+  if (activeTpl().body.includes('(설정에서 상호·연락처·소개로 바꿔 주세요)')) return toast('아직 안내용 예시 문구예요. 설정에서 내 명함 문구로 바꿔 주세요.', 5000);
+  if (prev && !(await ask(`${fmt(num)} 번호에는 ${dateKST(prev.at)}에 이미 보냈어요. 다시 보낼까요?`, '다시 보내기'))) return;
+  $('doneMsg').hidden = true; $('failMsg').hidden = true;
+  if (!hasServer()) { record(num, 'sms'); openUrl(smsUrl(num, activeTpl().body)); setTimeout(() => { nextUnsent(); renderMain(); }, 500); return; }
+  sending = true; renderBar();
+  try {
+    const r = await sendViaServer(num);
+    record(num, 'server');
+    $('doneMsg').textContent = `✓ ${fmt(num)} 발송 접수됨 (${r.type === 'MMS' ? '이미지 문자' : '문자'})`; $('doneMsg').hidden = false;
+    sending = false; cooling = true; setTimeout(() => { cooling = false; renderBar(); }, 1500);   // 연달아 눌러 다음 번호까지 보내는 일을 막는다
+    if (nextUnsent()) renderMain(); else setSource('', true);   // 같은 글에 남은 번호가 있으면 이어서 보낼 수 있게 둔다
+  } catch (e) {
+    sending = false; $('failMsg').textContent = e.noReply && e.path === '/api/send' ? `${fmt(num)}: 서버 응답을 받지 못했어요. 문자가 이미 나갔을 수도 있으니, 다시 보내기 전에 인터넷 연결을 확인해 주세요.` : `보내지 못했어요: ${e.message}`;
+    $('failMsg').hidden = false; renderMain();
+  }
+  scrollTo(0, 0);
+};
+
+/* ---------- 메인 입력 ---------- */
+$('src').addEventListener('input', () => setSource($('src').value));
+$('clearBtn').onclick = () => { setSource(''); $('src').focus(); };
+$('pasteBtn').onclick = async () => {
+  try { const t = await navigator.clipboard.readText(); if (!t.trim()) return toast('복사된 내용이 없어요.'); setSource(t.slice(0, 2000)); }
+  catch { $('src').focus(); toast('위 칸을 길게 눌러 붙여넣기를 선택해 주세요.'); }
+};
+$('nums').onclick = e => { const b = e.target.closest('[data-num]'); if (b) { selected = b.dataset.num; renderMain(); } };
+$('chips').onclick = e => { const b = e.target.closest('[data-tpl]'); if (b) { state.activeId = b.dataset.tpl; save(); renderMain(); } };
+$('hist').onclick = async e => { const b = e.target.closest('[data-del]'); if (!b) return;
+  if (await ask(`${fmt(b.dataset.del)} 기록을 지울까요?`, '지우기')) { state.history = state.history.filter(h => h.num !== b.dataset.del); save(); renderMain(); } };
+$('clearHistBtn').onclick = async () => { if (await ask(`보낸 기록 ${state.history.length}건을 모두 지울까요?`, '모두 지우기')) { state.history = []; save(); renderMain(); } };
+$('viewBtn').onclick = () => show(view === 'main' ? 'set' : 'main');
+
+/* ---------- 설정 ---------- */
+$('tplList').addEventListener('input', e => { const box = e.target.closest('.tpl'), f = e.target.dataset.f; if (!box || !f) return;
+  const t = state.templates.find(x => x.id === box.dataset.id); if (!t) return; t[f] = e.target.value; save();
+  if (f === 'body') box.querySelector('.row .hint').textContent = `${t.body.length} / 1000자`; });
+$('tplList').addEventListener('click', async e => { const b = e.target.closest('[data-deltpl]'); if (!b) return;
+  const t = state.templates.find(x => x.id === b.dataset.deltpl);
+  if (await ask(`'${t.name || '문구'}' 문구를 지울까요?`, '지우기')) { state.templates = state.templates.filter(x => x !== t);
+    if (state.activeId === t.id) state.activeId = state.templates[0].id; save(); renderSettings(); } });
+$('addTplBtn').onclick = () => { const id = 't' + Date.now(); state.templates.push({id, name: `문구 ${state.templates.length + 1}`, subject: '', body: ''}); save(); renderSettings();
+  const boxes = document.querySelectorAll('.tpl'), last = boxes[boxes.length - 1]; last.scrollIntoView({block: 'center'}); last.querySelector('textarea').focus(); };
+
+async function toMmsJpeg(file) {   // 문자 이미지 규격: JPG, 200KB 이하, 1500×1440 이하
+  const bmp = await createImageBitmap(file);
+  let k = Math.min(1, 1500 / bmp.width, 1440 / bmp.height), out = null;
+  for (let step = 0; step < 8 && !out; step++) {
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    for (const q of [0.88, 0.78, 0.66, 0.54]) { const d = c.toDataURL('image/jpeg', q); if (d.length * 0.75 < 190000) { out = d; break; } }
+    k *= 0.8;
+  }
+  if (!out) throw new Error('too big');
+  return out;
+}
+$('imgFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const prev = state.image; state.image = {thumb: await toMmsJpeg(f), id: null};
+    if (!save()) { state.image = prev; return; }
+    renderSettings(); $('imgInfo').textContent = `저장했어요 (${Math.round(state.image.thumb.length * 0.75 / 1024)}KB). 첫 발송 때 서버에 자동으로 올라가요.`;
+  } catch { toast('이 파일은 이미지로 열 수 없어요. 사진(JPG·PNG)을 골라 주세요.'); } };
+$('delImgBtn').onclick = async () => { if (await ask('저장된 명함 이미지를 지울까요?', '지우기')) { state.image = null; save(); renderSettings(); $('imgInfo').textContent = '이미지를 지웠어요. 이제 문구만 발송돼요.'; } };
+
+const readServer = () => { state.server = {url: $('srvUrl').value.trim().replace(/\/+$/, ''), code: $('srvCode').value.trim()}; save(); };
+$('srvUrl').addEventListener('input', readServer); $('srvCode').addEventListener('input', readServer);
+$('checkBtn').onclick = async () => {
+  readServer(); const info = $('srvInfo');
+  if (!state.server.url || !state.server.code) { info.textContent = '서버 주소와 접속 코드를 모두 넣어 주세요.'; return; }
+  if (!hasServer()) { info.textContent = '서버 주소는 https:// 로 시작해야 해요.'; return; }
+  info.textContent = '확인하는 중…';
+  try { const j = await api('/api/status');
+    info.textContent = `✓ 연결됨 · 발신번호 ${j.sender || '미설정'}${typeof j.balance === 'number' ? ` · 잔액 ${Math.floor(j.balance).toLocaleString('ko-KR')}원` : ''}${j.warning ? ` · ${j.warning}` : ''}`;
+  } catch (e) { info.textContent = `연결 실패: ${e.message}`; }
+};
+
+/* ---------- 백업 ---------- */
+$('exportBtn').onclick = async () => {
+  const name = `card-sms-backup-${todayKST()}.json`;
+  const file = new File([JSON.stringify({app: KEY, at: new Date().toISOString(), data: state}, null, 2)], name, {type: 'application/json'});
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({files: [file]})) { try { await navigator.share({files: [file], title: name}); return; } catch {} }
+  const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(file), download: name}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('importFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let j; try { j = JSON.parse(await f.text()); if (j.app !== KEY || !j.data || typeof j.data !== 'object' || !Array.isArray(j.data.templates) || !j.data.templates.some(t => t && typeof t.body === 'string')) throw 0; } catch { return toast('이 앱의 백업 파일이 아니거나 내용이 비어 있어요.'); }
+  if (await ask(`${(j.at || '').slice(0, 10)} 백업으로 지금 문구·이미지·기록·서버 설정을 바꿀까요?`, '바꾸기')) { const prev = state; state = normalize(j.data);
+    if (save()) toast('백업을 가져왔어요.'); else { state = prev; toast('저장 공간이 부족해 백업을 가져오지 못했어요.'); } renderSettings(); }
+};
+
+/* ---------- 설치·공유 대상·클립보드 ---------- */
+let deferredPrompt;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; $('installBtn').hidden = false; });
+$('installBtn').onclick = async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; $('installBtn').hidden = true; };
+if (isIOS && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone)) $('iosHint').hidden = false;
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname)))
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+async function autoPaste() {   // 클립보드 권한이 이미 허용된 경우에만 조용히 읽는다(안드로이드 설치 앱)
+  if (view !== 'main' || sending || $('src').value || document.visibilityState !== 'visible') return;
+  try { const p = await navigator.permissions.query({name: 'clipboard-read'}); if (p.state !== 'granted') return;
+    const t = await navigator.clipboard.readText(), found = parseNumbers(t).found;
+    if (found.length && found.some(n => !lastSent(n)) && !$('src').value) setSource(t.slice(0, 2000)); } catch {}
+}
+document.addEventListener('visibilitychange', autoPaste);
+addEventListener('focus', autoPaste);
+
+const q = new URLSearchParams(location.search), shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join(' ');
+if (shared) { try { history.replaceState(null, '', location.pathname); } catch {} }
+show('main');
+if (shared) setSource(shared.slice(0, 2000)); else autoPaste();
+</script>
+</body>
+</html>
