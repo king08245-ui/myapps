@@ -26,6 +26,18 @@ def mock(page, send=None, image=None, status=None):
     return calls
 
 
+def open_srv(page):
+    page.evaluate("document.getElementById('srvBox').open = true")
+
+
+SHARE_STUB = """
+window.__shared = []; window.__copied = [];
+navigator.canShare = d => !!(d && d.files && d.files.length);
+navigator.share = async d => { if (window.__shareFail) { const e = new Error('x'); e.name = window.__shareFail; throw e; } window.__shared.push({text: d.text, name: d.files[0].name, type: d.files[0].type, size: d.files[0].size}); };
+Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async t => { window.__copied.push(t); }, readText: async () => ''}});
+0"""
+
+
 def set_body(page):
     page.click("#viewBtn"); page.fill("#tb-0", "안녕하세요. 명함 남깁니다."); page.click("#viewBtn")
 
@@ -34,6 +46,7 @@ def connect(page, with_image=True):
     page.click("#viewBtn")
     page.fill("#tb-0", "안녕하세요. 빛나는청소입니다.\n에어컨·건물 청소 문의 환영합니다.")
     page.fill("#ts-0", "빛나는청소 명함")
+    open_srv(page)
     page.fill("#srvUrl", SRV + "/")
     page.fill("#srvCode", "open-sesame")
     if with_image:
@@ -116,7 +129,7 @@ def flow_빈상태(page, shot):
     assert "번호를 붙여넣어" in page.inner_text("#sendBtn")
     assert "아직 보낸 번호가 없어요" in page.inner_text("#hist")
     hint = page.inner_text("#setupHint")
-    assert "문구" in hint and "이미지" in hint and "서버" in hint
+    assert "문구" in hint and "이미지" in hint and "서버" not in hint, "서버 연결은 선택 사항이라 할 일에 넣지 않음"
     shot("빈상태", store=False)
 
 
@@ -220,6 +233,7 @@ def flow_접속코드오류(page, shot):
 def flow_연결확인(page, shot):
     mock(page)
     page.click("#viewBtn")
+    open_srv(page)
     page.click("#checkBtn")
     assert "모두 넣어" in page.inner_text("#srvInfo")
     page.fill("#srvUrl", "mock-card.workers.dev")
@@ -408,3 +422,51 @@ def flow_빈백업거부(page, shot):
         page.wait_for_selector("#toast:not([hidden])")
         assert "비어 있어요" in page.inner_text("#toast")
         assert page.input_value("#tb-0") == "지켜야 할 문구", "빈 백업이 내 문구를 지우면 안 됨"
+
+
+def flow_이미지와_보내기(page, shot):
+    page.evaluate(SHARE_STUB)
+    page.click("#viewBtn")
+    page.fill("#tb-0", "안녕하세요. 빛나는청소 명함입니다.")
+    p = os.path.join(tempfile.mkdtemp(), "card.png")
+    Image.effect_noise((1800, 1100), 60).convert("RGB").save(p)
+    page.set_input_files("#imgFile", p)
+    page.wait_for_function("document.getElementById('setThumb').hidden === false")
+    shot("설정이미지", store=False)
+    page.click("#viewBtn")
+    assert page.is_hidden("#setupHint"), "문구와 이미지를 넣으면 할 일 안내가 사라져야 함(서버는 선택)"
+    assert page.is_hidden("#altBtn")
+    page.fill("#src", "명함 남겨주세요 010 공공11 567오")
+    assert page.inner_text("#sendBtn") == "010-0011-5675 이미지와 보내기"
+    assert "받는 사람 칸에 붙여넣기" in page.inner_text("#barHint")
+    assert page.is_visible("#altBtn")
+    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    shot("이미지와보내기")
+    page.click("#sendBtn")
+    page.wait_for_selector("#doneMsg:not([hidden])")
+    sh = page.evaluate("window.__shared")
+    assert len(sh) == 1 and sh[0]["text"] == "안녕하세요. 빛나는청소 명함입니다." and sh[0]["type"] == "image/jpeg" and sh[0]["name"].endswith(".jpg") and 1000 < sh[0]["size"] < 200 * 1024, sh
+    assert page.evaluate("window.__copied") == ["01000115675"], "변환된 번호가 자동 복사돼야 함"
+    assert "받는 사람 칸에 붙여넣으세요" in page.inner_text("#doneMsg")
+    assert "이미지 공유" in page.inner_text("#hist")
+    shot("넘긴뒤", store=False)
+    page.reload()
+    page.evaluate(SHARE_STUB)
+    assert "010-0011-5675" in page.inner_text("#hist")
+    assert page.evaluate("state.image && state.image.thumb.startsWith('data:image/jpeg')"), "이미지는 새로고침 후에도 남아야 함"
+    # 공유 화면을 닫으면 기록하지 않는다
+    page.fill("#src", "010 2222 3333")
+    page.evaluate("window.__shareFail = 'AbortError'")
+    page.click("#sendBtn")
+    page.wait_for_timeout(400)
+    assert "010-2222-3333" not in page.inner_text("#hist") and page.is_hidden("#failMsg")
+    # 폰이 이미지 넘기기를 거부하면 문구만 보내기를 안내한다
+    page.evaluate("window.__shareFail = 'NotAllowedError'")
+    page.click("#sendBtn")
+    page.wait_for_selector("#failMsg:not([hidden])")
+    assert "문구만 보내기" in page.inner_text("#failMsg")
+    # 문구만 보내기(번호 자동 입력)
+    page.evaluate("window.__opened = []; window.__openUrl = u => { window.__opened.push(u); }; 0")
+    page.click("#altBtn")
+    page.wait_for_function("window.__opened.length === 1")
+    assert page.evaluate("window.__opened[0]").startswith("sms:01022223333")

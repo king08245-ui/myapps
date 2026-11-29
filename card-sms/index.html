@@ -22,7 +22,7 @@
 body{background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button,input,select,textarea{font:inherit;color:inherit}input,select,textarea{font-size:16px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.wrap{max-width:560px;margin:0 auto;padding:12px 16px 130px;display:flex;flex-direction:column;gap:14px}
+.wrap{max-width:560px;margin:0 auto;padding:12px 16px 190px;display:flex;flex-direction:column;gap:14px}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 h1{font-size:22px;margin:4px 0;letter-spacing:-.3px}
 h2{font-size:14px;margin:0;color:var(--muted);font-weight:600}
@@ -54,6 +54,10 @@ textarea,input[type=text],input[type=url],input[type=password]{width:100%;border
 .bar>div{max-width:528px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
 .bar .primary{min-height:56px;font-size:18px;width:100%}
 .bar .hint{text-align:center;font-size:13px}
+.bar .sub{min-height:44px;width:100%;font-size:15px}
+details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;color:var(--muted);font-weight:600}
+details[open]>summary{margin-bottom:6px}
+details .in{display:flex;flex-direction:column;gap:10px}
 .hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .hist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 .hist li:first-child{border-top:0}
@@ -119,19 +123,20 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted);display:fl
         <label class="btn">이미지 고르기<input type="file" id="imgFile" accept="image/*" hidden></label>
         <button class="btn danger" id="delImgBtn" hidden>이미지 삭제</button>
       </div>
-      <p class="hint" id="imgInfo">고른 사진은 문자 규격(JPG, 200KB 이하)에 맞게 자동으로 줄여요.</p>
+      <p class="hint" id="imgInfo">고른 사진은 문자에 첨부하기 좋게(JPG, 200KB 이하) 자동으로 줄여요.</p>
+      <p class="hint">이미지를 넣어 두면 보내기를 누를 때 문자 앱으로 <b>이미지 + 문구</b>가 넘어가요. 번호는 자동으로 복사되니, 문자 앱의 받는 사람 칸에 붙여넣기만 하면 돼요.</p>
     </section>
     <section class="card">
-      <h2>발송 서버 연결</h2>
-      <label class="f">서버 주소<input type="url" id="srvUrl" placeholder="https://card-sms.○○○.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-      <label class="f">접속 코드<input type="password" id="srvCode" autocomplete="off"></label>
-      <div class="row"><button class="btn" id="checkBtn">연결 확인</button></div>
-      <p class="hint" id="srvInfo" role="status">서버를 연결하면 보내기 버튼 한 번으로 이미지가 첨부된 문자가 내 번호로 발송돼요.</p>
-      <ol class="steps">
-        <li>솔라피 가입 → 발신번호(내 번호) 등록 → 충전 → API 키 발급</li>
-        <li>Cloudflare Worker를 만들어 Claude가 준 worker.js 코드를 붙여넣고 비밀 값 4개 입력</li>
-        <li>Worker 주소와 접속 코드를 위 칸에 입력</li>
-      </ol>
+      <details id="srvBox">
+        <summary>선택: 서버로 한 번에 발송 (가입·요금 필요)</summary>
+        <div class="in">
+          <p class="hint">쓰지 않아도 돼요. 솔라피에 가입하고 서버를 연결하면, 붙여넣기 한 번과 보내기 버튼만으로 이미지 문자가 발송돼요(건당 요금).</p>
+          <label class="f">서버 주소<input type="url" id="srvUrl" placeholder="https://card-sms.○○○.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <label class="f">접속 코드<input type="password" id="srvCode" autocomplete="off"></label>
+          <div class="row"><button class="btn" id="checkBtn">연결 확인</button></div>
+          <p class="hint" id="srvInfo" role="status"></p>
+        </div>
+      </details>
     </section>
     <section class="card">
       <h2>백업</h2>
@@ -148,6 +153,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted);display:fl
   <div>
     <button class="btn primary" id="sendBtn" disabled>번호를 붙여넣어 주세요</button>
     <p class="hint" id="barHint"></p>
+    <button class="btn sub" id="altBtn" hidden>문구만 보내기 (번호 자동 입력, 이미지 없음)</button>
   </div>
 </div>
 <div id="toast" role="status" hidden></div>
@@ -170,7 +176,7 @@ function normalize(s) {   // 저장된 값이 깨져 있어도 앱이 열리도�
   const img = s.image && typeof s.image.thumb === 'string' && s.image.thumb.startsWith('data:image/jpeg') ? {thumb: s.image.thumb, id: s.image.id ? String(s.image.id) : null} : null;
   const out = {templates: t.length ? t : d.templates, activeId: s.activeId, image: img,
     server: {url: String(s.server?.url || '').trim().replace(/\/+$/, ''), code: String(s.server?.code || '')},
-    history: Array.isArray(s.history) ? s.history.filter(h => h && /^\d{10,11}$/.test(h.num)).map(h => ({num: h.num, at: h.at || new Date().toISOString(), tpl: String(h.tpl || ''), how: h.how === 'sms' ? 'sms' : 'server'})) : []};
+    history: Array.isArray(s.history) ? s.history.filter(h => h && /^\d{10,11}$/.test(h.num)).map(h => ({num: h.num, at: h.at || new Date().toISOString(), tpl: String(h.tpl || ''), how: ['sms', 'share'].includes(h.how) ? h.how : 'server'})) : []};
   if (!out.templates.some(x => x.id === out.activeId)) out.activeId = out.templates[0].id;
   return out;
 }
@@ -225,6 +231,13 @@ const activeTpl = () => state.templates.find(t => t.id === state.activeId) || st
 const lastSent = num => state.history.find(h => h.num === num);
 const hasServer = () => /^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)/.test(state.server.url) && !!state.server.code;
 const smsUrl = (num, body) => `sms:${num}${isIOS ? '&' : '?'}body=${encodeURIComponent(body)}`;
+function imageFile() {
+  const bin = atob(state.image.thumb.split(',')[1]), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new File([u8], 'myeongham.jpg', {type: 'image/jpeg'});
+}
+const canShareImage = () => { try { return !!(state.image && navigator.share && navigator.canShare && navigator.canShare({files: [imageFile()]})); } catch { return false; } };
+const sendMode = () => hasServer() ? 'server' : canShareImage() ? 'share' : 'sms';
 const openUrl = u => (window.__openUrl || (x => { location.href = x; }))(u);
 function toast(msg, ms = 3500) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, ms); }
 function ask(msg, yes = '확인') { return new Promise(res => { const d = $('dlg'); $('dlgMsg').textContent = msg; $('dlgYes').textContent = yes;
@@ -243,7 +256,6 @@ function renderMain() {
   const untouched = state.templates.length === 1 && state.templates[0].body === DEFAULT_BODY, tips = [];
   if (untouched) tips.push('보낼 문구를 내 명함 내용으로 바꾸기');
   if (!state.image) tips.push('명함 이미지 고르기');
-  if (!hasServer()) tips.push('발송 서버 연결하기');
   $('setupHint').hidden = !tips.length;
   $('setupHint').innerHTML = `<b>설정</b>에서 할 일: ${tips.map(esc).join(' · ')}`;
   let h = parsed.found.map(n => { const s = lastSent(n);
@@ -256,7 +268,7 @@ function renderMain() {
   $('chips').hidden = state.templates.length < 2;
   $('preview').textContent = activeTpl().body || '(문구가 비어 있어요)';
   $('mainThumb').hidden = !state.image; if (state.image) $('mainThumb').src = state.image.thumb;
-  $('hist').innerHTML = state.history.length ? state.history.slice(0, 50).map(x => `<li><div><span>${fmt(x.num)}</span><small>${dateKST(x.at)} · ${esc(x.tpl)}${x.how === 'sms' ? ' · 문자창' : ''}</small></div><button class="btn danger" data-del="${x.num}" aria-label="${fmt(x.num)} 기록 삭제">삭제</button></li>`).join('')
+  $('hist').innerHTML = state.history.length ? state.history.slice(0, 50).map(x => `<li><div><span>${fmt(x.num)}</span><small>${dateKST(x.at)} · ${esc(x.tpl)}${x.how === 'sms' ? ' · 문자창' : x.how === 'share' ? ' · 이미지 공유' : ''}</small></div><button class="btn danger" data-del="${x.num}" aria-label="${fmt(x.num)} 기록 삭제">삭제</button></li>`).join('')
     : `<li><span class="hint">아직 보낸 번호가 없어요. 보낸 번호는 여기에 남아서 같은 사람에게 두 번 보내지 않게 돼요.</span></li>`;
   $('clearHistBtn').hidden = !state.history.length;
   renderBar();
@@ -265,11 +277,14 @@ function renderBar() {
   const b = $('sendBtn'); $('bar').hidden = view !== 'main';
   if (sending) { b.disabled = true; b.textContent = '보내는 중…'; return; }
   if (cooling && selected) { b.disabled = true; b.textContent = `다음: ${fmt(selected)}`; return; }
+  const alt = $('altBtn'), mode = sendMode();
+  alt.hidden = !(selected && mode === 'share');
   if (!selected) { b.disabled = true; b.textContent = '번호를 붙여넣어 주세요'; $('barHint').textContent = ''; return; }
   b.disabled = false;
   const again = lastSent(selected) ? ' 다시' : '';
-  if (hasServer()) { b.textContent = `${fmt(selected)}${again} 보내기`; $('barHint').textContent = state.image ? '문구 + 명함 이미지가 바로 발송돼요' : '문구만 발송돼요 (이미지 없음)'; }
-  else { b.textContent = `${fmt(selected)}${again} 문자창 열기`; $('barHint').textContent = '서버 연결 전이라 문구만 채운 문자창이 열려요'; }
+  if (mode === 'server') { b.textContent = `${fmt(selected)}${again} 보내기`; $('barHint').textContent = state.image ? '문구 + 명함 이미지가 바로 발송돼요' : '문구만 발송돼요 (이미지 없음)'; }
+  else if (mode === 'share') { b.textContent = `${fmt(selected)}${again} 이미지와 보내기`; $('barHint').textContent = '번호는 자동 복사돼요 → 문자 앱의 받는 사람 칸에 붙여넣기'; }
+  else { b.textContent = `${fmt(selected)}${again} 문자창 열기`; $('barHint').textContent = state.image ? '이 브라우저는 이미지 넘기기를 지원하지 않아 문구만 채워요' : '번호와 문구가 채워진 문자창이 열려요'; }
 }
 function renderSettings() {
   $('tplList').innerHTML = state.templates.map((t, i) => `<div class="tpl" data-id="${esc(t.id)}">
@@ -278,7 +293,7 @@ function renderSettings() {
     <label class="f">문구<textarea id="tb-${i}" data-f="body" rows="6" maxlength="1000">${esc(t.body)}</textarea></label>
     <div class="row between"><span class="hint">${t.body.length} / 1000자</span>${state.templates.length > 1 ? `<button class="btn danger" data-deltpl="${esc(t.id)}">이 문구 삭제</button>` : ''}</div></div>`).join('');
   $('setThumb').hidden = $('delImgBtn').hidden = !state.image; if (state.image) $('setThumb').src = state.image.thumb;
-  $('srvUrl').value = state.server.url; $('srvCode').value = state.server.code;
+  $('srvUrl').value = state.server.url; $('srvCode').value = state.server.code; if (state.server.url) $('srvBox').open = true;
 }
 function show(v) { view = v; $('mainView').hidden = v !== 'main'; $('setView').hidden = v !== 'set';
   $('viewBtn').textContent = v === 'main' ? '설정' : '완료'; $('title').textContent = v === 'main' ? '명함문자' : '설정';
@@ -316,7 +331,9 @@ function record(num, how) {
   state.history = [{num, at: new Date().toISOString(), tpl: activeTpl().name, how}, ...state.history.filter(h => h.num !== num)].slice(0, 500);
   save();
 }
-$('sendBtn').onclick = async () => {
+$('altBtn').onclick = () => doSend(true);
+$('sendBtn').onclick = () => doSend(false);
+async function doSend(forceSms) {
   if (!selected || sending) return;
   const num = selected, prev = lastSent(num);
   if (cooling) return;
@@ -324,7 +341,21 @@ $('sendBtn').onclick = async () => {
   if (activeTpl().body.includes('(설정에서 상호·연락처·소개로 바꿔 주세요)')) return toast('아직 안내용 예시 문구예요. 설정에서 내 명함 문구로 바꿔 주세요.', 5000);
   if (prev && !(await ask(`${fmt(num)} 번호에는 ${dateKST(prev.at)}에 이미 보냈어요. 다시 보낼까요?`, '다시 보내기'))) return;
   $('doneMsg').hidden = true; $('failMsg').hidden = true;
-  if (!hasServer()) { record(num, 'sms'); openUrl(smsUrl(num, activeTpl().body)); setTimeout(() => { nextUnsent(); renderMain(); }, 500); return; }
+  const mode = forceSms ? 'sms' : sendMode();
+  if (mode === 'sms') { record(num, 'sms'); openUrl(smsUrl(num, activeTpl().body)); setTimeout(() => { nextUnsent(); renderMain(); }, 500); return; }
+  if (mode === 'share') {   // 번호 복사와 공유 화면 열기를 같은 누름 안에서 시작해야 폰이 허용한다
+    try { navigator.clipboard.writeText(num).catch(() => {}); } catch {}
+    try {
+      await navigator.share({files: [imageFile()], text: activeTpl().body});
+      record(num, 'share');
+      $('doneMsg').textContent = `✓ ${fmt(num)} 문자 앱으로 넘겼어요. 번호가 복사돼 있으니 받는 사람 칸에 붙여넣으세요.`; $('doneMsg').hidden = false;
+      nextUnsent(); renderMain();
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;   // 공유 화면을 닫은 경우: 기록하지 않는다
+      $('failMsg').textContent = '이 폰에서는 이미지를 문자 앱으로 넘기지 못했어요. 아래 "문구만 보내기"를 써 주세요.'; $('failMsg').hidden = false;
+    }
+    scrollTo(0, 0); return;
+  }
   sending = true; renderBar();
   try {
     const r = await sendViaServer(num);
@@ -337,7 +368,7 @@ $('sendBtn').onclick = async () => {
     $('failMsg').hidden = false; renderMain();
   }
   scrollTo(0, 0);
-};
+}
 
 /* ---------- 메인 입력 ---------- */
 $('src').addEventListener('input', () => setSource($('src').value));
@@ -379,9 +410,9 @@ async function toMmsJpeg(file) {   // 문자 이미지 규격: JPG, 200KB 이하
 $('imgFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { const prev = state.image; state.image = {thumb: await toMmsJpeg(f), id: null};
     if (!save()) { state.image = prev; return; }
-    renderSettings(); $('imgInfo').textContent = `저장했어요 (${Math.round(state.image.thumb.length * 0.75 / 1024)}KB). 첫 발송 때 서버에 자동으로 올라가요.`;
+    renderSettings(); $('imgInfo').textContent = `저장했어요 (${Math.round(state.image.thumb.length * 0.75 / 1024)}KB).`;
   } catch { toast('이 파일은 이미지로 열 수 없어요. 사진(JPG·PNG)을 골라 주세요.'); } };
-$('delImgBtn').onclick = async () => { if (await ask('저장된 명함 이미지를 지울까요?', '지우기')) { state.image = null; save(); renderSettings(); $('imgInfo').textContent = '이미지를 지웠어요. 이제 문구만 발송돼요.'; } };
+$('delImgBtn').onclick = async () => { if (await ask('저장된 명함 이미지를 지울까요?', '지우기')) { state.image = null; save(); renderSettings(); $('imgInfo').textContent = '이미지를 지웠어요. 이제 문구만 보내요.'; } };
 
 const readServer = () => { state.server = {url: $('srvUrl').value.trim().replace(/\/+$/, ''), code: $('srvCode').value.trim()}; save(); };
 $('srvUrl').addEventListener('input', readServer); $('srvCode').addEventListener('input', readServer);

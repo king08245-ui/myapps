@@ -31,6 +31,6 @@
     "url": "https://king08245-ui.github.io/myapps/card-sms/",
     "updated": "2026-11-29",
     "package_id": "io.github.king08245ui.cardsms",
-    "store_status": "배포됨(11/29) · 발송 서버(Cloudflare Worker card-sms + 솔라피)는 LEE가 만들고 비밀 4개 입력해야 함 · 스토어 키트 없음"
+    "store_status": "배포됨(11/29) · 기본은 이미지 공유 방식(가입 없음, 번호 자동 복사) · 서버 발송(Cloudflare Worker card-sms + 솔라피)은 선택 사항, 미설치 · 스토어 키트 없음"
   }
 ]
