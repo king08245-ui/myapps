@@ -1,0 +1,12 @@
+지하철·광역철도 자료 출처
+
+• 서울특별시 교통정책지원시스템(TAIMS) 「지하철역 좌표정보 – 지하철역_GEOM (역사마스터)」, 공공누리 제1유형(출처표시). 2026-12-19 내려받음.
+  https://t-data.seoul.go.kr/dataprovide/trafficdataviewfile.do?data_id=36
+  https://www.data.go.kr/data/15171250/fileData.do
+• 국가철도공단 철도데이터포털, 전국도시철도운영기관 「표준데이터 역사정보(전체 기관)」, 전체_도시철도역사정보_20260630. 비수도권 역 위치와 일부 수도권 역명·좌표를 반영.
+  https://data.kric.go.kr/rips/M_01_01/detail.do?id=32
+  https://www.data.go.kr/data/15013205/standard.do
+• 부산 동해선 동래역은 1·4호선 동래역과 다른 곳에 있어 한국철도도감에서 역사 위치를 확인해 보정.
+  https://k-raildex.com/stations/stn-dongnae/
+
+역 이름을 정리하고 노선별로 역 순서를 구성했습니다. 환승역은 여러 승강장의 대표 좌표를 사용합니다. 표시용 선형은 OpenStreetMap의 철도 자료를 추가 가공한 약도입니다. 승강장·출입구 및 실제 선로와 차이가 있을 수 있고 운행 정보는 포함하지 않습니다. 수도권 24개, 부산권 6개, 대구권 4개, 대전 1개, 광주 1개로 총 36개 노선을 수록했습니다.

@@ -1,0 +1,16 @@
+전국 행정 경계 자료 안내
+
+2026년 10월 1일 기준 전국 시군구 256곳과 읍면동 3,559곳의 지도 표시용 경계입니다. 서울 25개 자치구와 427개 행정동을 포함합니다. 행정동은 법정동과 다를 수 있고, 경계는 지도를 보기 쉽게 단순화했습니다. 측량이나 주소 확정에는 사용할 수 없습니다.
+
+본 데이터는 통계청 통계지리정보서비스(SGIS, https://sgis.kostat.go.kr)에서 공공누리 제1유형으로 개방한 행정동 경계를 가공한 것이며(가공: vuski/admdongkor, https://github.com/vuski/admdongkor), CC BY 4.0으로 배포됩니다.
+
+원본 파일
+https://github.com/vuski/admdongkor/blob/master/ver20261001/HangJeongDong_ver20261001.geojson
+
+이용 조건 및 출처 표시
+https://github.com/vuski/admdongkor/blob/master/LICENSE-DATA
+https://www.kogl.or.kr/info/licenseType1.do
+https://creativecommons.org/licenses/by/4.0/
+
+앱용 가공 내역
+인접 구역 경계의 작은 겹침을 정리하고 WGS84 경도·위도 좌표를 소수점 다섯 자리로 반올림했습니다. 서울 안쪽과 서울에 맞닿은 경계선은 유지하고, 그 밖의 지역은 인접 구역이 경계선을 공유하도록 약 22m 허용치로 단순화했습니다. 읍면동을 시군구별로 병합한 뒤 각 구역 안쪽에 지명 표기용 좌표를 추가했습니다. 표기용 좌표는 주민센터나 관공서의 위치를 의미하지 않습니다.

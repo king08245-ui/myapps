@@ -1,0 +1,5 @@
+랜드마크·청계천
+© OpenStreetMap contributors https://www.openstreetmap.org/copyright
+원본 서울권 OSM PBF (BBBike, 2026-12-12 UTC) https://download.bbbike.org/osm/bbbike/Seoul/Seoul.osm.pbf
+가공한 지리 데이터는 Open Database License (ODbL) 1.0으로 배포됩니다. https://opendatacommons.org/licenses/odbl/1-0/
+명칭은 지도 표시에 맞게 일부 축약했습니다. 대표 건물 또는 부지 외곽선을 간략화해 표시하며, 여러 건물이나 부지로 나뉜 경우 대표 구역을 골랐습니다. 북촌한옥마을과 이순신 장군 동상은 점으로 표시됩니다. 청계천은 청계광장 부근부터 중랑천 합류 지점까지의 하천 중심선을 연결했습니다. 위치를 파악하기 위한 참고용이며 토지·건물 경계를 확인하는 용도에 적합하지 않습니다.

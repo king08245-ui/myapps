@@ -1,0 +1,28 @@
+지도 데이터 제공 및 형식
+
+© OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+https://download.geofabrik.de/asia/south-korea.html
+https://download.bbbike.org/osm/bbbike/Seoul/
+Open Database License (ODbL) 1.0
+https://opendatacommons.org/licenses/odbl/1-0/
+
+maps/index.js와 maps/m000.js부터 m048.js까지, maps/curves.js와 maps/details.js의 가공 지리 데이터는 ODbL 1.0에 따라 제공합니다. 2026년 12월의 대한민국 및 서울 OSM 배포 자료에서 지도에 필요한 항목을 추출하고 일부 구간의 형상을 단순화했습니다. 기존 맛집 목록은 별개 데이터입니다.
+
+저장된 자료를 해석할 수 있는 코드가 atlas.js에 포함되어 있습니다. 파일별로 등록 함수의 데이터 부분은 JSON으로 작성했습니다. 위치는 WGS84 경도, 위도 순입니다. 아래에서 정수 좌표의 단위는 0.00001도입니다.
+
+• maps/index.js는 파일명, 레벨, 구역별 [서,남,동,북] 범위 목록입니다.
+• maps/m*.js 중 번호가 붙은 파일은 구역마다 [범위, 기준 좌표, 이름 목록, 종류별 도형 문자열]을 담습니다.
+  종류 번호는 1 고속·간선도로, 2 주간선, 3 보조간선, 4 집산도로·연결로, 5 주거도로, 6 서비스·보행도로,
+  7 보행로·계단·자전거길, 8 수면, 9 공원·녹지, 10 건물, 11 하천, 12 수로·실개천입니다.
+  각 도형은 이름 번호, 선 또는 링 개수, 각 선의 점 개수와 경도·위도 정수 차분 쌍을 담습니다. 첫 점은 구역 기준 좌표에 상대적입니다.
+  부호 없는 정수는 URL-safe Base64 문자에 하위 5비트부터 기록합니다. 32 이상이면 다음 문자가 이어집니다.
+  부호 있는 차분은 짝수 2n을 n, 홀수 2n+1을 -n-1로 풉니다. 폴리곤의 끝점은 시작점으로 닫습니다.
+• maps/curves.js는 노선과 양 끝 역을 키로 사용합니다. OSM 노선 관계의 선로를 따라 경로를 찾은 뒤 역 대표점에 맞게
+  양 끝을 조정하고 6m 내외로 단순화한 중간 좌표입니다. 중간점이 없으면 역을 직선으로 이었습니다.
+  1,066구간 중 1,064구간은 선로에 맞추었고, 그중 87구간은 단순화 후 직선입니다.
+  GTX-A 성남~구성, 대경선 대구~동대구는 매칭 자료 부족으로 직선으로 이었습니다.
+• maps/details.js는 주요 장소와 청계천 좌표입니다. landmarks.txt와 landmark-ids.tsv를 참고하세요.
+• maps/zones.js는 시도, 시군구, 읍면동별 행정경계입니다. 좌표열은 위와 같이 인코딩하고 별도 이름 목록 없이
+  원점 (0,0)에서 시작합니다. 출처와 이용조건은 boundaries.txt, LICENSE-DATA에 있습니다.
+• maps/metro.js는 노선별 표시색과 정차 순서입니다. 각 역의 좌표는 [역명, 위도, 경도] 순입니다. metro.txt를 참고하세요.
